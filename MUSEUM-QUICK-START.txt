@@ -1,4 +1,4 @@
-STRATA — MUSEUM QUICK START (v0.3.1)
+STRATA — MUSEUM QUICK START (v0.3.2)
 
 WINDOWS: Open the Strata folder and double-click START EXHIBITION.exe.
 MAC: Open the prepared disk image or Mac-native package, then double-click START EXHIBITION.app.
@@ -15,3 +15,7 @@ Once unlocked, use Settings to change kiosk mode, hours and captions.
 Do not share the staff PIN with visitors. Kiosk is not OS-level security.
 If a security warning blocks the program, contact your exhibition administrator or IT.
 If a Mac asks for the exhibition folder, select the folder containing Collections and Configuration.
+
+Deep Time Software — Preserving the past. Engineering the future.
+On Linux extract the entire TAR.GZ on a compatible filesystem and open START-EXHIBITION. Keep the runtime folder alongside it.
+License: GPL-3.0-or-later. See LICENSE and About Strata.

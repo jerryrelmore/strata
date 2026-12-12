@@ -1,65 +1,137 @@
 name: Strata native builds
-
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     tags: ['v*']
-
 permissions:
   contents: read
-
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2022
-            name: Windows-x64
-            arch: x64
-
-          - os: macos-15
-            name: macOS-AppleSilicon
-            arch: arm64
-
-          - os: macos-15-intel
-            name: macOS-Intel
-            arch: x64
-
+          - {os: windows-2022, name: Windows-x64, arch: x64}
+          - {os: macos-15, name: macOS-AppleSilicon, arch: arm64}
+          - {os: macos-15-intel, name: macOS-Intel, arch: x64}
+          - {os: ubuntu-24.04, name: Linux-x64, arch: x64}
     runs-on: ${{ matrix.os }}
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-
       - name: Verify checked-out commit
         shell: bash
         run: |
           git --version
           git rev-parse --show-object-format
-          git rev-parse HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-
-      - name: Configure Python
-        uses: actions/setup-python@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           architecture: ${{ matrix.arch }}
-
+      - name: Install Linux Qt libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-render-util0
       - name: Install dependencies
         run: python -m pip install -r requirements-build.txt
-
       - name: Run automated tests
         run: python -m unittest discover -s tests
-
       - name: Build Strata
         run: python build_native.py --smoke
-
-      - name: Upload distribution packages
-        uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v6
         with:
           name: Strata-${{ matrix.name }}
           path: releases/*
           if-no-files-found: error
+  sign-windows:
+    if: startsWith(github.ref, 'refs/tags/v') && vars.STRATA_SIGN_WINDOWS == 'true'
+    needs: build
+    runs-on: windows-2022
+    environment: windows-signing
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: Strata-Windows-x64
+          path: unsigned
+      - name: Extract Windows package
+        shell: pwsh
+        run: |
+          $zip = @(Get-ChildItem unsigned -Filter '*.zip')
+          if ($zip.Count -ne 1) { throw 'Expected exactly one Windows package' }
+          Expand-Archive -LiteralPath $zip[0].FullName -DestinationPath signing
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
+          files-folder: ${{ github.workspace }}\signing
+          files-folder-filter: exe
+          files-folder-recurse: true
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Verify signature and repackage
+        shell: pwsh
+        run: |
+          $exe = @(Get-ChildItem signing -Recurse -Filter 'START EXHIBITION.exe')
+          if ($exe.Count -ne 1) { throw 'Expected one application executable' }
+          $sig = Get-AuthenticodeSignature -LiteralPath $exe[0].FullName
+          if ($sig.Status -ne 'Valid' -or -not $sig.TimeStamperCertificate) { throw "Invalid or untimestamped signature: $($sig.Status)" }
+          $sig.SignerCertificate.Subject
+          New-Item -ItemType Directory signed | Out-Null
+          $zip = Get-ChildItem unsigned -Filter '*.zip'
+          Compress-Archive -Path 'signing/*' -DestinationPath "signed/$($zip.Name)"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Strata-Windows-signed
+          path: signed/*.zip
+          if-no-files-found: error
+  draft-release:
+    needs: [build, sign-windows]
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' && (needs.sign-windows.result == 'success' || (vars.STRATA_SIGN_WINDOWS != 'true' && needs.sign-windows.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          path: artifacts
+      - name: Gather release files and checksums
+        env:
+          SIGN_WINDOWS: ${{ vars.STRATA_SIGN_WINDOWS }}
+        run: |
+          set -euo pipefail
+          version=$(python -c 'from strata import VERSION; print(VERSION)')
+          test "$GITHUB_REF_NAME" = "v$version"
+          mkdir release
+          for target in Linux-x64 macOS-AppleSilicon macOS-Intel; do
+            cp artifacts/Strata-"$target"/* release/
+          done
+          if [ "$SIGN_WINDOWS" = true ]; then
+            cp artifacts/Strata-Windows-signed/* release/
+          else
+            cp artifacts/Strata-Windows-x64/* release/
+          fi
+          git archive --format=zip --prefix="strata-v$version/" -o "release/Strata-$version-source.zip" HEAD
+          (cd release && sha256sum * > SHA256SUMS.txt)
+      - name: Create draft release (review before publishing)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --draft --title "Strata $GITHUB_REF_NAME — Deep Time Software" --notes "Review licensing, corresponding dependency source, signatures, and target-system testing before publishing. macOS is ad-hoc signed only, not notarized. Windows Authenticode is optional. See THIRD-PARTY.md."
