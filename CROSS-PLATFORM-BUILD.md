@@ -1,10 +1,21 @@
-# Strata 0.3.1 — native build kit
+# v0.3.2 distribution update
+
+Run the native build workflow from the Actions tab or open a pull request.
+All four targets run automated tests and a packaged offscreen GUI smoke test.
+Linux uses Ubuntu 24.04 x64 and produces a TAR.GZ containing START-EXHIBITION
+and its adjacent runtime libraries. Extract the entire folder on a filesystem
+supporting executable permissions and symbolic links; no Python install is needed.
+On Linux use `./build-portable.sh` or `python build_native.py --smoke`.
+Tagged releases produce drafts with source, binaries and SHA256SUMS.txt;
+review licensing and native testing before publishing. See CODE-SIGNING.md.
+
+# Strata 0.3.2 — native build kit
 
 This is the full 0.3.0 application plus native portability changes and a custom icon. It is source code, NOT a precompiled EXE or APP. Build on the target OS or use the included GitHub Actions workflow. The application is offline at runtime; building downloads Python dependencies. No Windows/macOS binaries were produced or tested in the Linux authoring environment.
 
 ## Fastest route from Ubuntu: GitHub Actions
 
-1. Extract this ZIP. Create a new **private** GitHub repository, with the contents of `strata-v0.3.1` at the repository root. Include the hidden `.github/workflows/native-builds.yml` file. Do not upload real archaeological photographs, staff PIN settings or sensitive metadata. The included collection is synthetic demo data.
+1. Extract this ZIP. Create a new **private** GitHub repository, with the contents of `strata-v0.3.2` at the repository root. Include the hidden `.github/workflows/native-builds.yml` file. Do not upload real archaeological photographs, staff PIN settings or sensitive metadata. The included collection is synthetic demo data.
 2. In GitHub, open Actions → Strata native builds → Run workflow. The workflow builds Windows x64, Apple Silicon Mac and Intel Mac separately. If Actions is disabled, enable it for the repository. Hosted runner usage is subject to your account's limits and billing.
 3. When the jobs succeed, download their Artifacts. GitHub wraps each artifact in an outer ZIP; extract it to obtain the actual distribution ZIP (and, on Macs, DMG). Each build runs the unit suite and an offscreen startup, icon and photo-decode smoke test. This is not a real projector test.
 4. Do not distribute an unsuccessful build. Test each output on a clean representative museum PC/Mac without Python installed. The binaries are unsigned for distribution (macOS ad hoc signing by PyInstaller is not Developer ID notarization).
@@ -17,7 +28,7 @@ Install 64-bit Python 3.12 from python.org, including its Python Launcher. Extra
 build-windows.cmd
 ```
 
-The script creates a virtual environment, installs build dependencies, runs tests and builds the package. The output is `releases/Strata-0.3.1-Windows-x64.zip`. It contains one `START EXHIBITION.exe` and adjacent collection/configuration/branding folders. No Python install is needed on the target museum PC. A one-file executable extracts its runtime to the user's temporary folder; it may start slowly from USB and requires local temp space. Windows SmartScreen or an organization's removable-media execution policy may block unsigned software; have museum IT approve the application or sign it with an appropriate code-signing certificate. Do not disable security protections.
+The script creates a virtual environment, installs build dependencies, runs tests and builds the package. The output is `releases/Strata-0.3.2-Windows-x64.zip`. It contains one `START EXHIBITION.exe` and adjacent collection/configuration/branding folders. No Python install is needed on the target museum PC. A one-file executable extracts its runtime to the user's temporary folder; it may start slowly from USB and requires local temp space. Windows SmartScreen or an organization's removable-media execution policy may block unsigned software; have museum IT approve the application or sign it with an appropriate code-signing certificate. Do not disable security protections.
 
 ## Build locally on macOS
 

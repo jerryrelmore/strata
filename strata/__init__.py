@@ -1,1 +1,6 @@
-VERSION = '0.3.1'
+VERSION = '0.3.2'
+PUBLISHER = 'Deep Time Software'
+COPYRIGHT = 'Copyright © 2026 Jerry Elmore'
+MOTTO = 'Preserving the past. Engineering the future.'
+LICENSE_ID = 'GPL-3.0-or-later'
+SOURCE_URL = 'https://github.com/jerryrelmore/strata'

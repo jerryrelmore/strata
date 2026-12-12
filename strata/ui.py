@@ -10,6 +10,7 @@ from .catalog import discover_roots
 from .metadata import CAPTION_CHOICES, normalize_field
 from .worker import Job, decode
 from .style import STYLE
+from .about import AboutDialog
 
 
 def button(text, callback, name=None):
@@ -215,9 +216,9 @@ class Main(QMainWindow):
         center=QWidget(); center.setMaximumWidth(650); c=QVBoxLayout(center); c.setSpacing(12)
         self.start_btn=button('▶   Start Slideshow',self.start_exhibit,'menuPrimary'); c.addWidget(self.start_btn)
         c.addWidget(button('▦   Browse Collection',self.go_browse,'menu')); c.addWidget(button('▤   Choose Collection',self.choose_collection,'menu')); c.addWidget(button('⚙   Settings',self.open_settings,'menu')); c.addWidget(button('↪   Exit',self.close,'menu')); l.addWidget(center,0,Qt.AlignmentFlag.AlignHCenter); l.addStretch(1)
-        self.home_status=label('',14,'#b8a995'); self.home_status.setWordWrap(True); self.home_status.setAlignment(Qt.AlignmentFlag.AlignCenter); l.addWidget(self.home_status)
+        self.home_status=label('',14,'#b8a995'); self.home_status.setWordWrap(True); self.home_status.setAlignment(Qt.AlignmentFlag.AlignCenter); l.addWidget(self.home_status); l.addWidget(button('About Strata · Deep Time Software',self.open_about),0,Qt.AlignmentFlag.AlignHCenter)
     def build_browser(self):
-        outer=QVBoxLayout(self.browser); outer.setContentsMargins(18,14,18,14); outer.setSpacing(12); nav=QHBoxLayout(); self.brand=label('Strata',26,'#e0bc84',True); nav.addWidget(self.brand); nav.addStretch(); nav.addWidget(button('Home',self.go_home)); nav.addWidget(button('Settings',self.open_settings)); nav.addWidget(button('Refresh folders',self.refresh)); nav.addWidget(button('Exhibitions',self.exhibition_menu)); outer.addLayout(nav)
+        outer=QVBoxLayout(self.browser); outer.setContentsMargins(18,14,18,14); outer.setSpacing(12); nav=QHBoxLayout(); self.brand=label('Strata',26,'#e0bc84',True); nav.addWidget(self.brand); nav.addStretch(); nav.addWidget(button('Home',self.go_home)); nav.addWidget(button('Settings',self.open_settings)); nav.addWidget(button('Refresh folders',self.refresh)); nav.addWidget(button('Exhibitions',self.exhibition_menu)); nav.addWidget(button('About',self.open_about)); outer.addLayout(nav)
         splitter=QSplitter(); outer.addWidget(splitter,1); sidebar=QWidget(); sidebar.setMinimumWidth(260); side=QVBoxLayout(sidebar); side.setContentsMargins(0,0,8,0); side.addWidget(label('Collection',20,serif=True)); self.combo=QComboBox(); self.combo.currentIndexChanged.connect(self.apply_filter); self.combo.currentIndexChanged.connect(self.save_selection); side.addWidget(self.combo); self.search=QLineEdit(); self.search.setPlaceholderText('Search captions or filenames…'); self.search.textChanged.connect(self.apply_filter); side.addWidget(self.search)
         self.gallery=QListWidget(); self.gallery.setViewMode(QListWidget.ViewMode.IconMode); self.gallery.setResizeMode(QListWidget.ResizeMode.Adjust); self.gallery.setMovement(QListWidget.Movement.Static); self.gallery.setIconSize(QSize(104,78)); self.gallery.setGridSize(QSize(123,105)); self.gallery.setWordWrap(True); self.gallery.itemClicked.connect(lambda item:self.select(item.data(Qt.ItemDataRole.UserRole))); side.addWidget(self.gallery,1)
         row=QHBoxLayout(); row.addWidget(button('‹ Page',lambda:self.change_page(-1))); self.page_label=label('',13); row.addWidget(self.page_label,1); row.addWidget(button('Page ›',lambda:self.change_page(1))); side.addLayout(row); splitter.addWidget(sidebar)
@@ -228,6 +229,8 @@ class Main(QMainWindow):
         logo=QPixmap(str(self.base/'Branding'/'museum-logo.png')); self.logo.setVisible(not logo.isNull());
         if not logo.isNull(): self.logo.setPixmap(logo.scaled(200,100,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
         self.home_title.setText('  '.join(self.settings['title'].upper()) if len(self.settings['title'])<14 else self.settings['title']); self.home_sub.setText(' · '.join(filter(None,[self.settings['subtitle'],self.settings['museum']]))); self.brand.setText(self.settings['title']); self.projection.banner.setText(self.settings['museum']); self.projection.banner.setVisible(bool(self.settings['museum']))
+    def open_about(self):
+        self.stop(); AboutDialog(self).exec()
     def go_home(self): self.stop(); self.stack.setCurrentWidget(self.home)
     def go_browse(self): self.stack.setCurrentWidget(self.browser); self.canvas.setFocus()
     def choose_collection(self): self.go_browse(); self.combo.showPopup()

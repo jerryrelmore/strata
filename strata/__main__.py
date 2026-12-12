@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 from PySide6.QtGui import QIcon
 from PySide6.QtCore import QTimer
-from . import paths, VERSION
+from . import paths, VERSION, PUBLISHER
 from .kiosk_ui import Main
 from .style import STYLE
 
@@ -18,7 +18,7 @@ def main():
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('Strata.ExhibitionViewer')
         except Exception:pass
-    app=QApplication([sys.argv[0], *qt_args]); app.setApplicationName('Strata'); app.setApplicationVersion(VERSION); app.setOrganizationName('Strata'); app.setStyle('Fusion'); app.setStyleSheet(STYLE)
+    app=QApplication([sys.argv[0], *qt_args]); app.setApplicationDisplayName('Strata — '+PUBLISHER); app.setApplicationName('Strata'); app.setApplicationVersion(VERSION); app.setOrganizationName('Strata'); app.setStyle('Fusion'); app.setStyleSheet(STYLE)
     app.setWindowIcon(QIcon(str(paths.asset('strata.png'))))
     if args.data_dir is not None:
         if not args.data_dir.is_dir():
@@ -32,6 +32,12 @@ def main():
     win=Main(); win.show()
     if args.smoke_test:
         import time
+        from .about import AboutDialog
+        from PySide6.QtWidgets import QLabel
+        about=AboutDialog(win)
+        branded=any(PUBLISHER in label.text() for label in about.findChildren(QLabel))
+        if not branded or not paths.asset('LICENSE.txt').is_file():return 1
+        about.deleteLater()
         deadline=time.monotonic()+45
         def check():
             if not win.scanning and win.filtered and win.current_image.isNull() and win.index<0:win.select(0)

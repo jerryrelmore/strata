@@ -1,4 +1,13 @@
-# Strata 0.3.1 cross-platform build kit
+# Strata — Deep Time Software
+
+**Preserving the past. Engineering the future.**
+
+Version 0.3.2 · Copyright © 2026 Jerry Elmore · GPL-3.0-or-later
+
+See [release notes](RELEASE-0.3.2.md), [license](LICENSE), [third-party notices](THIRD-PARTY.md),
+[build instructions](CROSS-PLATFORM-BUILD.md) and [code signing](CODE-SIGNING.md).
+
+# Strata 0.3.2 cross-platform build kit
 
 **Start with [CROSS-PLATFORM-BUILD.md](CROSS-PLATFORM-BUILD.md)** for Windows/macOS native build instructions and icon integration. Below is the inherited Ubuntu and application documentation for 0.3.0.
 
