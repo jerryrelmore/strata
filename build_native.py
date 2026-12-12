@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from strata import VERSION, PUBLISHER, COPYRIGHT
 from release_metadata import windows_version, notices
@@ -16,6 +17,32 @@ ROOT = Path(__file__).resolve().parent
 
 def run(*args, **kw):
     subprocess.run([str(a) for a in args], check=True, cwd=ROOT, **kw)
+
+def create_dmg(stage, label, output):
+    """Retry the intermittent hdiutil EBUSY error, never publish a partial image."""
+    # Keep temporary images on the output filesystem for an atomic final rename.
+    # Each attempt gets a new filename, avoiding collisions with stale disk images.
+    with tempfile.TemporaryDirectory(prefix='strata-dmg-', dir=output.parent) as temp:
+        for attempt in range(1, 6):
+            candidate = Path(temp) / f'attempt-{attempt}.dmg'
+            print(f'Creating DMG (attempt {attempt}/5): {output.name}', flush=True)
+            result = subprocess.run(
+                ['hdiutil', 'create', '-volname', label, '-srcfolder', str(stage),
+                 '-format', 'UDZO', str(candidate)],
+                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, errors='replace', check=False, timeout=600)
+            if result.stdout:
+                print(result.stdout.rstrip(), flush=True)
+            if result.returncode == 0:
+                run('hdiutil', 'verify', candidate, timeout=600)
+                candidate.replace(output)
+                return
+            if 'resource busy' not in (result.stdout or '').lower() or attempt == 5:
+                raise subprocess.CalledProcessError(
+                    result.returncode, result.args, output=result.stdout)
+            delay = 5 * (2 ** (attempt - 1))
+            print(f'Disk image temporarily busy; retrying in {delay}s.', flush=True)
+            time.sleep(delay)
 
 def target():
     machine = platform.machine().lower()
@@ -77,7 +104,7 @@ def main():
         else:
             # ditto preserves the symlinks and metadata required by Qt frameworks.
             run('ditto','-c','-k','--sequesterRsrc','--keepParent',stage,archive)
-            if not args.skip_dmg:run('hdiutil','create','-volname',label,'-srcfolder',stage,'-format','UDZO',dmg)
+            if not args.skip_dmg:create_dmg(stage, label, dmg)
     print(f'Build complete: {archive}')
     if dmg.exists():print(f'Disk image: {dmg}')
     print('Unsigned development distribution; validate on a clean target computer before museum deployment.')
