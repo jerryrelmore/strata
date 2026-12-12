@@ -13,7 +13,7 @@ class ExhibitionTests(unittest.TestCase):
     def test_template_cache(self):
         self.assertEqual(discover(self.root,self.base/'cache',template='{Artist}')[0].caption,'A. Curator');self.assertEqual(discover(self.root,self.base/'cache',template='{ImageDescription}')[0].caption,'A hearth');self.assertEqual(discover(self.root,self.base/'cache')[0].caption,'A hearth')
     def test_portable_paths(self):
-        self.assertEqual(ex.path_ref(self.base,self.photo),'Collections/one.jpg');self.assertEqual(ex.resolve_ref(self.base,'Collections/one.jpg'),self.photo)
+        self.assertEqual(ex.path_ref(self.base,self.photo),'Collections/one.jpg');self.assertEqual(ex.resolve_ref(self.base,'Collections/one.jpg'),self.photo.resolve())
     def test_playlist_order_duration_missing(self):
         items=[dict(kind='title',title='Site A',body='Introduction',id=uuid.uuid4().hex,seconds=12),dict(kind='photo',path='Collections/one.jpg',seconds=7),dict(kind='photo',path='missing.jpg',seconds=0),dict(kind='photo',path='Collections/one.jpg',seconds=3)]
         result,missing=ex.playlist_entries(self.base,discover(self.root),items);self.assertEqual([x.seconds for x in result],[12,7,3]);self.assertEqual(result[0].title,'Site A');self.assertEqual(missing,['missing.jpg'])

@@ -16,7 +16,7 @@ class CatalogTest(unittest.TestCase):
     def test_multiple_roots_and_overlap(self):
         other=self.base/'external';other.mkdir();Image.new('RGB',(3,3)).save(other/'photo.png'); entries=discover_roots([self.root,self.site,other],self.cache); self.assertEqual(len(entries),4); self.assertEqual(len({e.path for e in entries}),4)
     def test_config_relative_absolute(self):
-        d=config.DEFAULTS.copy();d['image_dirs']=['Collections',str(self.site),'Collections'];config.save(self.base,d);self.assertEqual(config.roots(self.base,config.load(self.base)),[self.root,self.site])
+        d=config.DEFAULTS.copy();d['image_dirs']=['Collections',str(self.site),'Collections'];config.save(self.base,d);self.assertEqual(config.roots(self.base,config.load(self.base)),[self.root.resolve(),self.site.resolve()])
     def test_bad_and_missing_images(self):
         (self.site/'broken.jpg').write_bytes(b'invalid'); a=discover(self.root);self.assertEqual(sum(bool(e.error) for e in a),1);self.assertEqual(discover(self.base/'missing'),[])
     def test_render(self):
