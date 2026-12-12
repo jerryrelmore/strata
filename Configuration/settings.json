@@ -1,0 +1,21 @@
+{
+  "title": "Strata",
+  "subtitle": "Archaeological Exhibition Viewer",
+  "museum": "",
+  "image_dirs": [
+    "Collections"
+  ],
+  "seconds": 8,
+  "caption_size": 30,
+  "caption_position": "Bottom",
+  "caption_opacity": 78,
+  "captions": true,
+  "transition_ms": 420,
+  "shuffle": false,
+  "loop": true,
+  "reading_time": true,
+  "filename_fallback": false,
+  "autostart": false,
+  "display": 0,
+  "caption_field": "Auto"
+}

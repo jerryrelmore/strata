@@ -1,0 +1,17 @@
+STRATA — MUSEUM QUICK START (v0.3.1)
+
+WINDOWS: Open the Strata folder and double-click START EXHIBITION.exe.
+MAC: Open the prepared disk image or Mac-native package, then double-click START EXHIBITION.app.
+UBUNTU: Launch Strata from the application menu if installed, or ./start-strata.sh.
+
+If kiosk is configured, the exhibition opens automatically after indexing.
+Otherwise select Start Slideshow or Browse Collection.
+Left / Right: previous / next (interactive kiosk or normal presentation).
+Space: pause / resume. Interactive kiosk resumes after inactivity.
+In normal presentation, Esc closes the projection.
+
+STAFF: Ctrl+Shift+U or Staff unlock on the projection opens the PIN prompt.
+Once unlocked, use Settings to change kiosk mode, hours and captions.
+Do not share the staff PIN with visitors. Kiosk is not OS-level security.
+If a security warning blocks the program, contact your exhibition administrator or IT.
+If a Mac asks for the exhibition folder, select the folder containing Collections and Configuration.

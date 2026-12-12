@@ -1,0 +1,1 @@
+Approved visual concepts, containing synthetic illustrative imagery. These are design references only, not screenshots of the actual application or archaeological evidence. They are not scanned by default.
