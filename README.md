@@ -15,6 +15,13 @@ See [release notes](RELEASE-0.3.2.md), [license](LICENSE), [third-party notices]
 
 Strata is an offline Qt 6 desktop viewer for archaeological photo collections. This development build prioritizes the core exhibition workflow and configurable image directories. The charcoal, cream and brass interface is inspired by the approved concept mockups; it is not a pixel-identical implementation of the mockups.
 
+<!-- strata-screenshots:start -->
+## Screenshots
+
+The [documentation screenshot workflow](.github/workflows/screenshots.yml) captures the running Strata application using its bundled synthetic demo images. It adds the actual screenshots to this gallery after a successful capture. Original interface concept illustrations are separately available in [design/](design/).
+
+<!-- strata-screenshots:end -->
+
 ## Install on Ubuntu 26.04 (desktop)
 
 Extract the archive, open a terminal in `strata-v0.3.0`, and run:

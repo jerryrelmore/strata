@@ -1,0 +1,52 @@
+name: Capture Strata documentation screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/capture_screenshots.py'
+      - '.github/workflows/screenshots.yml'
+permissions:
+  contents: write
+concurrency:
+  group: strata-documentation-screenshots
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Qt desktop and virtual display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth fonts-dejavu-core libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-render-util0
+          python -m pip install -r requirements.txt
+      - name: Capture the running Strata interface
+        env:
+          QT_QPA_PLATFORM: xcb
+          QT_SCALE_FACTOR: '1'
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" python scripts/capture_screenshots.py
+      - name: Upload screenshot previews
+        uses: actions/upload-artifact@v6
+        with:
+          name: Strata-documentation-screenshots
+          path: docs/screenshots/*.png
+          if-no-files-found: error
+      - name: Commit screenshots and README gallery
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs/screenshots/*.png
+          if git diff --cached --quiet; then
+            echo "Documentation screenshots unchanged."
+            exit 0
+          fi
+          git commit -m "docs: capture actual Strata application screenshots"
+          git push origin HEAD:main
