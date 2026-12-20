@@ -1,4 +1,4 @@
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import json
 from .paths import base_path, config_dir, read_config
 from .metadata import normalize_field
@@ -36,6 +36,11 @@ def roots(base, data):
     result=[]
     for value in data['image_dirs']:
         p=Path(value).expanduser()
+        # v0.3.2 Settings used Windows separators even for package-relative paths.
+        # Preserve native absolute paths and existing POSIX filenames.
+        windows=PureWindowsPath(value)
+        if not p.is_absolute() and not windows.drive and not windows.root and '\\' in value and not (base/p).exists():
+            p=Path(value.replace('\\','/')).expanduser()
         p=(p if p.is_absolute() else base/p).resolve()
         if p not in result: result.append(p)
     return result

@@ -2,18 +2,23 @@
 
 **Preserving the past. Engineering the future.**
 
-Version 0.3.2 · Copyright © 2026 Jerry Elmore · GPL-3.0-or-later
+Version 0.3.3 · Copyright © 2026 Jerry Elmore · GPL-3.0-or-later
 
-See [release notes](RELEASE-0.3.2.md), [license](LICENSE), [third-party notices](THIRD-PARTY.md),
+See [release notes](RELEASE-0.3.3.md), [license](LICENSE), [third-party notices](THIRD-PARTY.md),
 [build instructions](CROSS-PLATFORM-BUILD.md) and [code signing](CODE-SIGNING.md).
 
-# Strata 0.3.2 cross-platform build kit
+## Install and run from a USB drive (Windows & Linux)
 
-**Start with [CROSS-PLATFORM-BUILD.md](CROSS-PLATFORM-BUILD.md)** for Windows/macOS native build instructions and icon integration. Below is the inherited Ubuntu and application documentation for 0.3.0.
+Strata is an offline desktop exhibition viewer for museum photographs, scans, captions and playlists.
 
-# Strata 0.3.0 — Ubuntu development release
+**[Start here: illustrated USB installation & visitor guide](docs/USB-GUIDE.md)**
 
-Strata is an offline Qt 6 desktop viewer for archaeological photo collections. This development build prioritizes the core exhibition workflow and configurable image directories. The charcoal, cream and brass interface is inspired by the approved concept mockups; it is not a pixel-identical implementation of the mockups.
+Download `Strata-0.3.3-USB-Windows-Linux-x64.zip` from [Releases](https://github.com/jerryrelmore/strata/releases) (or the reviewed `Strata-USB-Windows-Linux-x64` artifact from [Actions](https://github.com/jerryrelmore/strata/actions/workflows/native-builds.yml)). Extract the entire Strata folder to a writable USB drive. Open **START HERE.html** for the offline guide.
+
+- **Windows x64:** double-click `START EXHIBITION.exe`.
+- **Linux x64:** run `START-EXHIBITION` from a supported graphical desktop; the guide covers execution permission and mount requirements.
+- Both executables are single-file builds and share the same `Collections`, `Configuration` and `Branding` folders. No Python installation or internet access is required for playback. Museum IT may need to approve execution from removable media.
+- For macOS, separate native packages remain available; see [native build instructions](CROSS-PLATFORM-BUILD.md).
 
 <!-- strata-screenshots:start -->
 ## Screenshots
@@ -50,9 +55,9 @@ The interface may vary slightly on Windows and macOS.
 [Regenerate screenshots](.github/workflows/screenshots.yml) using the actual Qt interface.
 <!-- strata-screenshots:end -->
 
-## Install on Ubuntu 26.04 (desktop)
+## Optional development/source install on Ubuntu (not required for USB clients)
 
-Extract the archive, open a terminal in `strata-v0.3.0`, and run:
+From a source checkout, open a terminal and run:
 
 ```bash
 sudo apt update
@@ -115,21 +120,15 @@ The application preserves image aspect ratio, applies EXIF orientation, attempts
 
 Three explicitly labeled synthetic calibration images are included to verify captions in all three formats. Delete the demo folder or remove it from the configured image roots before public exhibition. No genuine archaeological photographs are included.
 
-## Portable Ubuntu build (optional)
+## Developer builds and tests
+
+See [native build instructions](CROSS-PLATFORM-BUILD.md). Run the tests with:
 
 ```bash
-./build-portable.sh
+python -m unittest discover -s tests -v
 ```
 
-The script uses PyInstaller to create `portable/START-EXHIBITION` with its adjacent collections and configuration. Keep those adjacent folders together and make sure the USB filesystem/mount permits executable files. This is a build recipe, not a verified compiled binary. Linux executables are not universal across distributions or architectures, and Qt still needs compatible host graphics/system libraries. Test on the actual target Ubuntu computers before distribution. Windows and macOS builds require separate native build/test environments and are deferred until the interface is approved.
-
-## Tests
-
-```bash
-.venv/bin/python -m unittest discover -s tests -v
-```
-
-Release checks: 29 automated catalog/configuration, exhibition and kiosk tests passed in the creation environment and all Python source compiled. Qt bindings could not be installed there, so GUI startup, rendering, screen selection, crossfade, keyboard shortcuts and portable packaging remain unverified. Test the GUI with the sample collection first. Not yet implemented: separate Collection Builder, guaranteed OS-level sleep inhibition, pan controls, multi-page TIFF presentation, prefetch of the next image, code signing and other-platform packages. The viewer uses a bounded cache of recently decoded images and background decode rather than prefetch. For unattended playback, disable sleep/screensaver in Ubuntu settings. Settings write errors are shown rather than silently ignored.
+The native workflow tests the packaged viewer with synthetic demo data and verifies that the moved Windows/Linux executable discovers its adjacent exhibition. The combined ZIP is also extracted and smoke-tested on Linux. Physical USB drives, institution-specific security policies, real projectors and long-running exhibitions still need target-system validation.
 
 ## v0.3.0: curator tools
 
@@ -179,8 +178,8 @@ Sat 10:00-15:00 | Weekend collection
 ```
 ./install-autostart.sh
 ```
-Remove `~/.config/autostart/strata-exhibition.desktop` (or the corresponding XDG_CONFIG_HOME path) to disable. This does not configure automatic OS login, BIOS power-on recovery or a hardware watchdog. Enable login autostart only on the intended museum computer. A prepared portable executable is still a separate packaging task.
+Remove `~/.config/autostart/strata-exhibition.desktop` (or the corresponding XDG_CONFIG_HOME path) to disable. This does not configure automatic OS login, BIOS power-on recovery or a hardware watchdog. Enable login autostart only on the intended museum computer. The native USB client package does not require the development autostart script.
 
 ### Acceptance checks on Ubuntu
 
-Test with the demo folder first: create a playlist with a title and two photos, set durations, change caption template, restart to confirm settings and favorites persist, verify PIN unlock, test an opening/closing boundary, manually pause and wait for idle resume, kill the process from a separate terminal when launched through the watchdog, and reconnect a projector. Test a full opening day with your actual TIFF scans before distributing to museums. The Qt GUI and portable build were not executable in the creation environment, so these checks are not represented as passed.
+Test with the demo folder first: create a playlist with a title and two photos, set durations, change caption template, restart to confirm settings and favorites persist, verify PIN unlock, test an opening/closing boundary, manually pause and wait for idle resume, kill the process from a separate terminal when launched through the watchdog, and reconnect a projector. Test a full opening day with your actual TIFF scans before distributing to museums. These actual-hardware acceptance checks are separate from the automated workflow smoke tests.

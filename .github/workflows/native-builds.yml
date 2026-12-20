@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
+    branches: [main]
     tags: ['v*']
 permissions:
   contents: read
@@ -14,8 +15,6 @@ jobs:
       matrix:
         include:
           - {os: windows-2022, name: Windows-x64, arch: x64}
-          - {os: macos-15, name: macOS-AppleSilicon, arch: arm64}
-          - {os: macos-15-intel, name: macOS-Intel, arch: x64}
           - {os: ubuntu-24.04, name: Linux-x64, arch: x64}
     runs-on: ${{ matrix.os }}
     steps:
@@ -48,6 +47,39 @@ jobs:
           name: Strata-${{ matrix.name }}
           path: releases/*
           if-no-files-found: error
+  build-macos:
+    # Keep native Mac releases/manual builds; a main-branch USB build need
+    # not wait for Mac runner availability.
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, name: macOS-AppleSilicon, arch: arm64}
+          - {os: macos-15-intel, name: macOS-Intel, arch: x64}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify checked-out commit
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch }}
+      - name: Install dependencies
+        run: python -m pip install -r requirements-build.txt
+      - name: Run automated tests
+        run: python -m unittest discover -s tests
+      - name: Build Strata
+        run: python build_native.py --smoke
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Strata-${{ matrix.name }}
+          path: releases/*
+          if-no-files-found: error
   sign-windows:
     if: startsWith(github.ref, 'refs/tags/v') && vars.STRATA_SIGN_WINDOWS == 'true'
     needs: build
@@ -57,7 +89,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           name: Strata-Windows-x64
           path: unsigned
@@ -99,9 +131,43 @@ jobs:
           name: Strata-Windows-signed
           path: signed/*.zip
           if-no-files-found: error
-  draft-release:
+  usb-bundle:
     needs: [build, sign-windows]
-    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' && (needs.sign-windows.result == 'success' || (vars.STRATA_SIGN_WINDOWS != 'true' && needs.sign-windows.result == 'skipped'))
+    if: always() && needs.build.result == 'success' && (needs.sign-windows.result == 'success' || (needs.sign-windows.result == 'skipped' && (!startsWith(github.ref, 'refs/tags/v') || vars.STRATA_SIGN_WINDOWS != 'true')))
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.sign-windows.result == 'success' && 'Strata-Windows-signed' || 'Strata-Windows-x64' }}
+          path: windows
+      - uses: actions/download-artifact@v7
+        with:
+          name: Strata-Linux-x64
+          path: linux
+      - name: Install Linux Qt libraries for USB package smoke test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-render-util0
+      - name: Assemble and test the dual-OS USB package
+        run: |
+          set -euo pipefail
+          version=$(python -c 'from strata import VERSION; print(VERSION)')
+          git archive --format=zip --prefix="strata-v$version/" -o "Strata-$version-source.zip" HEAD
+          python usb_package.py --windows windows/*.zip --linux linux/*.tar.gz --source "Strata-$version-source.zip" --smoke
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Strata-USB-Windows-Linux-x64
+          path: releases/*-USB-Windows-Linux-x64.zip
+          if-no-files-found: error
+  draft-release:
+    needs: [build, build-macos, sign-windows, usb-bundle]
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' && needs.build-macos.result == 'success' && needs.usb-bundle.result == 'success' && (needs.sign-windows.result == 'success' || (vars.STRATA_SIGN_WINDOWS != 'true' && needs.sign-windows.result == 'skipped'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -109,7 +175,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           path: artifacts
       - name: Gather release files and checksums
@@ -120,7 +186,7 @@ jobs:
           version=$(python -c 'from strata import VERSION; print(VERSION)')
           test "$GITHUB_REF_NAME" = "v$version"
           mkdir release
-          for target in Linux-x64 macOS-AppleSilicon macOS-Intel; do
+          for target in Linux-x64 macOS-AppleSilicon macOS-Intel USB-Windows-Linux-x64; do
             cp artifacts/Strata-"$target"/* release/
           done
           if [ "$SIGN_WINDOWS" = true ]; then
@@ -134,4 +200,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --draft --title "Strata $GITHUB_REF_NAME — Deep Time Software" --notes "Review licensing, corresponding dependency source, signatures, and target-system testing before publishing. macOS is ad-hoc signed only, not notarized. Windows Authenticode is optional. See THIRD-PARTY.md."
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --draft --title "Strata $GITHUB_REF_NAME — Deep Time Software" --notes "Includes one shared Windows/Linux USB package. Review licensing, corresponding dependency source, signatures, and target-system testing before publishing. macOS is ad-hoc signed only, not notarized. Windows Authenticode is optional. See THIRD-PARTY.md."

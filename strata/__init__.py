@@ -1,4 +1,4 @@
-VERSION = '0.3.2'
+VERSION = '0.3.3'
 PUBLISHER = 'Deep Time Software'
 COPYRIGHT = 'Copyright © 2026 Jerry Elmore'
 MOTTO = 'Preserving the past. Engineering the future.'

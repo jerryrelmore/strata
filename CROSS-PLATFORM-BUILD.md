@@ -1,24 +1,16 @@
-# v0.3.2 distribution update
+# Strata 0.3.3 — native builds and USB distribution
 
-Run the native build workflow from the Actions tab or open a pull request.
-All four targets run automated tests and a packaged offscreen GUI smoke test.
-Linux uses Ubuntu 24.04 x64 and produces a TAR.GZ containing START-EXHIBITION
-and its adjacent runtime libraries. Extract the entire folder on a filesystem
-supporting executable permissions and symbolic links; no Python install is needed.
-On Linux use `./build-portable.sh` or `python build_native.py --smoke`.
-Tagged releases produce drafts with source, binaries and SHA256SUMS.txt;
-review licensing and native testing before publishing. See CODE-SIGNING.md.
+For clients, follow the [illustrated USB installation & visitor guide](docs/USB-GUIDE.md). A prepared USB runs directly on approved Windows and Linux x64 computers; neither Python nor a local installation is required. Native builds target Windows x64, Ubuntu 24.04 x64, and macOS Intel/Apple Silicon.
 
-# Strata 0.3.2 — native build kit
+## GitHub Actions and releases
 
-This is the full 0.3.0 application plus native portability changes and a custom icon. It is source code, NOT a precompiled EXE or APP. Build on the target OS or use the included GitHub Actions workflow. The application is offline at runtime; building downloads Python dependencies. No Windows/macOS binaries were produced or tested in the Linux authoring environment.
+Open [Actions → Strata native builds](https://github.com/jerryrelmore/strata/actions/workflows/native-builds.yml). A push to main builds Windows and Linux together. Manual runs, pull requests and v-version tags also build separate Mac packages. All native jobs run unit tests and a packaged GUI smoke test. The USB job assembles the Windows and Linux archives into one ZIP and boots the relocated Linux executable from it.
 
-## Fastest route from Ubuntu: GitHub Actions
+Download the artifact named **Strata-USB-Windows-Linux-x64**. GitHub adds an outer ZIP; extract it to obtain **Strata-0.3.3-USB-Windows-Linux-x64.zip**, then extract the complete Strata folder to the USB drive. The offline `START HERE.html` contains real application screenshots. Do not extract a source archive instead.
 
-1. Extract this ZIP. Create a new **private** GitHub repository, with the contents of `strata-v0.3.2` at the repository root. Include the hidden `.github/workflows/native-builds.yml` file. Do not upload real archaeological photographs, staff PIN settings or sensitive metadata. The included collection is synthetic demo data.
-2. In GitHub, open Actions → Strata native builds → Run workflow. The workflow builds Windows x64, Apple Silicon Mac and Intel Mac separately. If Actions is disabled, enable it for the repository. Hosted runner usage is subject to your account's limits and billing.
-3. When the jobs succeed, download their Artifacts. GitHub wraps each artifact in an outer ZIP; extract it to obtain the actual distribution ZIP (and, on Macs, DMG). Each build runs the unit suite and an offscreen startup, icon and photo-decode smoke test. This is not a real projector test.
-4. Do not distribute an unsuccessful build. Test each output on a clean representative museum PC/Mac without Python installed. The binaries are unsigned for distribution (macOS ad hoc signing by PyInstaller is not Developer ID notarization).
+A tag whose name matches the application version (e.g. `v0.3.3`) creates a draft GitHub release with the dual-OS USB ZIP, native packages, source ZIP and SHA256SUMS.txt. If Windows signing is configured, the release's USB ZIP contains the signed executable. Review the draft, license/source requirements and real target-computer testing before publishing. See [CODE-SIGNING.md](CODE-SIGNING.md) and [THIRD-PARTY.md](THIRD-PARTY.md).
+
+For local Linux compilation, run `./build-portable.sh` or `python build_native.py --smoke` in an environment with build dependencies. Output is a TAR.GZ containing the single-file START-EXHIBITION and adjacent exhibition data. The USB ZIP contains both native files, no Linux runtime symlinks; it can be placed on shared filesystems like exFAT where executable mounts are allowed. The executable unpacks to local temporary storage, so the desktop must permit that as well. Test the actual museum computer.
 
 ## Build locally on Windows (x64)
 
@@ -28,7 +20,7 @@ Install 64-bit Python 3.12 from python.org, including its Python Launcher. Extra
 build-windows.cmd
 ```
 
-The script creates a virtual environment, installs build dependencies, runs tests and builds the package. The output is `releases/Strata-0.3.2-Windows-x64.zip`. It contains one `START EXHIBITION.exe` and adjacent collection/configuration/branding folders. No Python install is needed on the target museum PC. A one-file executable extracts its runtime to the user's temporary folder; it may start slowly from USB and requires local temp space. Windows SmartScreen or an organization's removable-media execution policy may block unsigned software; have museum IT approve the application or sign it with an appropriate code-signing certificate. Do not disable security protections.
+The script creates a virtual environment, installs build dependencies, runs tests and builds the package. The output is `releases/Strata-0.3.3-Windows-x64.zip`. It contains one `START EXHIBITION.exe` and adjacent collection/configuration/branding folders. No Python install is needed on the target museum PC. A one-file executable extracts its runtime to the user's temporary folder; it may start slowly from USB and requires local temp space. Windows SmartScreen or an organization's removable-media execution policy may block unsigned software; have museum IT approve the application or sign it with an appropriate code-signing certificate. Do not disable security protections.
 
 ## Build locally on macOS
 
@@ -72,7 +64,7 @@ Do not use GitHub to build with private exhibition data. A successful build can 
 
 ## Ubuntu update and icon
 
-Use the original `./install.sh` and `./start-strata.sh`. To add an application menu entry for your installed source copy, run `./install-desktop.sh`. To build a Linux portable executable, use `./build-portable.sh`. Copy your previous `Configuration` (settings and exhibitions) and any custom `Collections`/`Branding` data before launching. Existing system library requirements still apply.
+For an optional development install, use `./install.sh` and `./start-strata.sh`. USB clients do not need these scripts. To add an application menu entry for your installed source copy, run `./install-desktop.sh`. To build a Linux portable executable, use `./build-portable.sh`. Copy your previous `Configuration` (settings and exhibitions) and any custom `Collections`/`Branding` data before launching. Existing system library requirements still apply.
 
 ## Validation checklist
 

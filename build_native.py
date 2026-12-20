@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 from strata import VERSION, PUBLISHER, COPYRIGHT
 from release_metadata import windows_version, notices
+from usb_package import write_manual, smoke_usb
 
 ROOT = Path(__file__).resolve().parent
 
@@ -70,7 +71,7 @@ def main():
         cmd=[sys.executable,'-m','PyInstaller','--noconfirm','--clean','--windowed','--name',name,'--distpath',dist,'--workpath',work/'build','--specpath',work,'--collect-submodules','PIL','--exclude-module','PySide6.QtDBus','--add-data',str(ROOT/'assets'/'strata.png')+':assets','--add-data',str(ROOT/'assets'/'LICENSE.txt')+':assets']
         if sys.platform=='win32':cmd+=['--onefile','--icon',ROOT/'assets'/'strata.ico','--version-file',windows_version(work/'version.txt')]
         elif sys.platform=='darwin':cmd+=['--onedir','--icon',ROOT/'assets'/'strata.icns','--osx-bundle-identifier','org.strata.exhibitionviewer','--target-arch',platform.machine()]
-        else:cmd+=['--onedir']
+        else:cmd+=['--onefile']
         run(*cmd,ROOT/'strata_launcher.py')
         if sys.platform=='win32':
             exe=stage/(name+'.exe'); shutil.copy2(dist/exe.name,exe)
@@ -82,11 +83,12 @@ def main():
             with info.open('wb') as fp: plistlib.dump(plist,fp)
             run('codesign','--force','--sign','-','--timestamp=none',bundle)
         else:
-            shutil.copytree(dist/name,stage,dirs_exist_ok=True,symlinks=True);exe=stage/name
+            exe=stage/name; shutil.copy2(dist/name,exe)
         for folder in ('Collections','Configuration','Branding'):
             shutil.copytree(source/folder,stage/folder)
         shutil.copy2(ROOT/'MUSEUM-QUICK-START.txt',stage/'READ ME.txt')
         notices(stage)
+        if sys.platform != 'darwin':write_manual(stage)
         if sys.platform.startswith('linux'):
             shutil.copy2(ROOT/'assets'/'strata.png',stage/'strata.png')
         if args.smoke:
@@ -94,10 +96,16 @@ def main():
             smoke_data=work/'smoke-data'; smoke_data.mkdir()
             for folder in ('Collections','Configuration','Branding'):shutil.copytree(ROOT/folder,smoke_data/folder)
             (smoke_data/'Configuration'/'settings.json').write_text('{"image_dirs":["Collections"],"kiosk_mode":"Off","autostart":false}',encoding='utf8')
-            marker=work/'smoke.txt';env=os.environ.copy();env['QT_QPA_PLATFORM']='offscreen'
-            run(exe,'--data-dir',smoke_data,'--smoke-test',marker,env=env,timeout=150)
-            if not marker.exists() or 'icon loaded=True' not in marker.read_text(encoding='utf8'):raise RuntimeError('GUI smoke test did not produce a success marker')
-            print(marker.read_text(encoding='utf8').strip())
+            if sys.platform != 'darwin':
+                moved=work/'Relocated USB with spaces'
+                smoke_data.rename(moved)
+                shutil.copy2(exe,moved/exe.name)
+                smoke_usb(moved/exe.name, work)
+            else:
+                marker=work/'smoke.txt';env=os.environ.copy();env['QT_QPA_PLATFORM']='offscreen'
+                run(exe,'--data-dir',smoke_data,'--smoke-test',marker,env=env,timeout=150)
+                if not marker.exists() or 'icon loaded=True' not in marker.read_text(encoding='utf8'):raise RuntimeError('GUI smoke test did not produce a success marker')
+                print(marker.read_text(encoding='utf8').strip())
         if sys.platform=='win32':shutil.make_archive(str(archive.with_suffix('')),'zip',work,label)
         elif sys.platform.startswith('linux'):
             shutil.make_archive(str(output/label),'gztar',work,label)

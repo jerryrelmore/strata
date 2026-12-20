@@ -155,8 +155,7 @@ class Settings(QDialog):
         path=QFileDialog.getExistingDirectory(self,'Select image directory',str(self.base));
         if path:
             p=Path(path).resolve()
-            try: value=str(p.relative_to(self.base)) or '.'
-            except ValueError: value=str(p)
+            value=exhibitions.path_ref(self.base,p)
             if not any(self.dirs.item(i).text()==value for i in range(self.dirs.count())): self.dirs.addItem(value)
     def remove_dir(self):
         for it in self.dirs.selectedItems(): self.dirs.takeItem(self.dirs.row(it))
